@@ -1,16 +1,9 @@
-import { NextRequest } from "next/server";
-
-export async function GET(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL ?? "http://localhost:5000";
-  const useAI = request.nextUrl.searchParams.get("useAI") ?? "true";
-  const res = await fetch(
-    `${backendUrl}/risk-assessments/simulate?useAI=${useAI}`,
-    { cache: "no-store" },
-  );
-  const data = await res.json();
-  return Response.json(data, { status: res.ok ? 200 : res.status });
+import { backendFetch } from "@/lib/backend-proxy";
+export async function GET(request: Request) {
+  const url = new URL(request.url); const useAI = url.searchParams.get("useAI") ?? "true";
+  const response = await backendFetch(request, `/risk-assessments/simulate?useAI=${encodeURIComponent(useAI)}`);
+  const data = await response.json().catch(() => null); return Response.json(data, { status: response.status });
 }
-
-export async function POST(request: NextRequest) {
+export async function POST() {
   return Response.json({ message: "Riesgos endpoint - no implementado" }, { status: 501 });
 }

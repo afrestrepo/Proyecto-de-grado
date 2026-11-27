@@ -78,7 +78,7 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 Crear `.env` en la raíz del proyecto:
 
 ```env
-OSA_API_KEY=osa_442e7670db5a0f811ccff5fa3053b0202585e5e56882c86e
+OSA_API_KEY=TU_CLAVE_OSA
 OLLAMA_URL=http://localhost:11434/api/generate
 OLLAMA_MODEL=llama3.2:3b
 ```
@@ -312,3 +312,117 @@ The source data files live in [data/](data/).
 ## CORS
 
 Requests from `http://localhost:5000` and `http://localhost:5001` (front-end dev server) are allowed by default.
+
+
+---
+
+# Extensión de esta contribución: RF-2 — Gestión de usuarios y roles
+
+El contenido anterior corresponde a la documentación que acompañaba al backend del proyecto marco. Se conserva porque describe componentes previos del evaluador de riesgos, sus integraciones, catálogos, datos y procedimientos de ejecución. La extensión que sigue documenta el componente desarrollado para esta contribución de tesis: la gestión de usuarios, roles, accesos y delegación.
+
+## Propósito
+
+El RF-2 establece una separación de responsabilidades dentro de la plataforma. El Administrador de configuración mantiene la información técnica y el inventario; el Administrador de seguridad gobierna las cuentas y los accesos; el Administrador de riesgos toma decisiones sobre los riesgos y delega tareas; y el Usuario responsable ejecuta las tareas que le asignaron. Esta separación busca aplicar el mínimo privilegio y mantener trazabilidad entre cuentas, activos y tareas.
+
+Los trabajadores de la empresa se representan como actores del inventario (`employees`). No se convierten automáticamente en cuentas de acceso. El Usuario responsable es una cuenta de plataforma independiente.
+
+## Componentes incorporados
+
+| Módulo | Responsabilidad en RF-2 |
+|---|---|
+| `src/auth/` | Cuentas, roles, autenticación, sesiones, política de seguridad y auditoría. |
+| `src/access/` | Concesiones de acceso a activos y solicitudes de acceso. |
+| `src/employees/` | Registro de trabajadores como actores separados de las cuentas. |
+| `src/tasks/` | Asociación de responsables, autorización por tarea, estados, cierre, cancelación e historial. |
+| `src/assets/` | Inventario existente, consumido por los controles de acceso. |
+
+La autenticación se implementa mediante `AuthGuard`; la autorización por perfil se define en `src/auth/roles.ts` y se aplica mediante `RolesGuard` y los decoradores de roles en los controladores. También se realizan verificaciones a nivel de recurso para limitar la consulta de tareas y activos.
+
+### Almacenamiento
+
+Las entidades de cuentas, empresa, política, sesiones, auditoría, trabajadores, concesiones y solicitudes se almacenan en SQLite mediante TypeORM. Los activos y los demás datos propios del proyecto marco conservan su almacenamiento existente en MongoDB. Las tareas y su historial continúan usando SQLite.
+
+Las contraseñas se procesan con `scrypt` y una sal generada individualmente. Las sesiones se mantienen en el servidor; el navegador recibe una cookie `HttpOnly` con atributos `SameSite=Strict` y expiración por inactividad. En producción, la cookie agrega `Secure` cuando `NODE_ENV=production`; por ello, el despliegue debe utilizar HTTPS.
+
+## Matriz resumida de responsabilidades
+
+| Rol | Responsabilidad principal | Restricción central |
+|---|---|---|
+| Administrador de configuración | Cuentas administrativas autorizadas, inventario, trabajadores, empresa y catálogos. | No gobierna accesos a activos ni consulta riesgos, tratamientos o tareas. |
+| Administrador de seguridad | Cuentas de responsables, política, sesiones globales, auditoría y accesos a activos. | No administra el inventario ni consulta o modifica riesgos y tareas. |
+| Administrador de riesgos | Riesgos y tratamientos del proyecto marco, tareas, responsables y solicitudes de acceso. | No crea cuentas ni concede o retira accesos a activos. |
+| Usuario responsable | Tareas asignadas, su avance y el contexto autorizado de esas tareas. | No consulta tareas ajenas ni crea, reasigna o elimina tareas. |
+
+## Flujo entre tarea y acceso a un activo
+
+1. El Administrador de riesgos crea una tarea y puede asociarla a un activo, un riesgo o un tratamiento.
+2. Al asignarla a un Usuario responsable, el backend comprueba que la cuenta esté activa y que tenga acceso vigente al activo vinculado.
+3. Si falta el acceso, el sistema registra una solicitud asociada con la tarea. La asignación queda pendiente de la decisión del Administrador de seguridad.
+4. El Administrador de seguridad concede o rechaza la solicitud. La concesión de acceso queda registrada por separado de la tarea.
+5. Cuando la tarea se cierra o cancela, se revoca el acceso temporal vinculado a esa tarea. Las concesiones e historial se conservan para trazabilidad.
+
+## Endpoints principales de RF-2
+
+| Función | Endpoint |
+|---|---|
+| Estado de registro, registro de empresas y autenticación | `GET /auth/initial-status`, `POST /auth/register`, `POST /auth/login`. El registro admite varias empresas; rechaza nombres de empresa duplicados y nombres de usuario ya utilizados en la instalación. |
+
+El registro múltiple crea cuentas y políticas independientes por `companyId`, pero el inventario de activos heredado en MongoDB y las tareas existentes en SQLite aún no están particionados completamente por empresa. Esta posibilidad está habilitada para pruebas de cuentas y roles; no implica todavía aislamiento multiempresa de todos los datos del proyecto marco.
+| Identidad y cierre de sesión | `GET /auth/me`, `POST /auth/logout` |
+| Contraseña y sesiones propias | `POST /auth/password/change`, `GET /auth/sessions`, `POST /auth/sessions/:id/close` |
+| Administración de cuentas | `GET /accounts`, `POST /accounts/admins`, `POST /accounts/responsibles`, `PATCH /accounts/:id` |
+| Ciclo de vida de cuentas | `POST /accounts/:id/deactivate`, `/reactivate`, `/reset-password`, `/unlock` |
+| Política, auditoría y sesiones globales | `GET/PATCH /security/policy`, `GET /security/audit`, `GET /security/sessions`, `POST /security/sessions/:id/close` |
+| Información de empresa | `GET/PATCH /company` |
+| Concesiones | `GET/POST /accesses`, `DELETE /accesses/:id` |
+| Solicitudes | `POST /access-requests`, `GET /access-requests`, `PATCH /access-requests/:id/approve`, `PATCH /access-requests/:id/reject` |
+| Consultas del Usuario responsable | `GET /accesses/me`, `GET /accesses/me/assets` |
+| Tareas | `/tasks`, incluyendo asignación, estado, historial, notas, documentos, cierre y cancelación. |
+
+La documentación interactiva de la API está disponible en `http://localhost:5000/api` cuando el servidor está ejecutándose.
+
+## Requisitos y configuración para la versión con RF-2
+
+Para esta versión se recomienda **Node.js 20 o superior**, npm y MongoDB. Git se requiere para la preparación/sincronización inicial de datos CVE. Ollama es opcional para la inferencia de impacto del motor existente.
+
+Crear la configuración local:
+
+```bash
+cp .env.example .env
+```
+
+En Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Las variables utilizadas por la extensión incluyen `MONGODB_URI`, `PORT`, `FRONTEND_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_NAME` y, opcionalmente, `SESSION_COOKIE_DOMAIN`. Las variables `OLLAMA_URL` y `OLLAMA_MODEL` corresponden a la integración opcional del proyecto marco. `OSA_API_KEY` se configura únicamente si se utiliza la sincronización OSA que requiere esa credencial.
+
+**No se deben guardar credenciales reales en el repositorio ni en los README.** El ejemplo literal de `OSA_API_KEY` que aparecía en la guía original se sustituyó por `TU_CLAVE_OSA`; configura la clave propia en el archivo `.env` local.
+
+## Ejecución local
+
+Desde esta carpeta (`back-end`), con MongoDB iniciado:
+
+```bash
+npm ci
+npm run start:dev
+```
+
+En Windows PowerShell, luego de crear `.env` como se indicó arriba, los comandos son iguales. La API estará disponible en `http://localhost:5000` y Swagger en `http://localhost:5000/api`.
+
+El primer inicio crea las tablas SQLite y ejecuta los procesos de inicialización de datos existentes. La preparación de CVE puede descargar un repositorio considerable; requiere Internet y Git, y puede hacer que el primer inicio tarde más que los siguientes.
+
+El frontend se inicia en otra terminal desde `front-end/`; consultar su README para configurar `.env.local` y ejecutar `npm ci` y `npm run dev`.
+
+## Comprobaciones recomendadas
+
+```bash
+npm run build
+npm test
+```
+
+La guía original de este backend documenta suites y resultados de pruebas de la versión base. Sin embargo, la copia de código entregada para esta contribución no contiene los archivos de pruebas `*.spec.ts` mencionados en esa descripción. Por tanto, no se debe interpretar el resultado histórico indicado en la guía original como una ejecución comprobada sobre esta versión. Se deben ejecutar la compilación y las pruebas disponibles en el entorno de desarrollo y complementar la validación con pruebas funcionales por rol.
+
+La implementación debe evaluarse frente a RF2.1–RF2.29 y RNF-2.1/RNF-2.2 del documento de tesis. La agrupación anterior de endpoints orienta la exploración; no reemplaza las pruebas que verifican tanto las acciones permitidas como las prohibidas para cada perfil.

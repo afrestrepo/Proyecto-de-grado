@@ -9,8 +9,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ThreatsService } from './threats.service';
+import { Role } from '../auth/roles';
+import { Roles } from '../auth/auth.decorators';
 
 @Controller('threats')
+@Roles(Role.RISK_ADMIN)
 export class ThreatsController {
     constructor(private readonly threatsService: ThreatsService) {}
 

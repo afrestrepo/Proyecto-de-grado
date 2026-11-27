@@ -1,16 +1,6 @@
-import { NextRequest } from "next/server";
-
-export async function GET(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL ?? "http://localhost:5000";
-  const { searchParams } = request.nextUrl;
-  const params = new URLSearchParams({
-    count:           searchParams.get("count")           ?? "10",
-    useAI:           searchParams.get("useAI")           ?? "true",
-    threatsPerAsset: searchParams.get("threatsPerAsset") ?? "3",
-  });
-  const res = await fetch(
-    `${backendUrl}/risk-assessments/bulk-test?${params}`,
-    { cache: "no-store" }
-  );
-  return Response.json(await res.json(), { status: res.ok ? 200 : res.status });
+import { backendFetch } from "@/lib/backend-proxy";
+export async function GET(request: Request) {
+  const url = new URL(request.url); const params = new URLSearchParams({ count: url.searchParams.get("count") ?? "10", useAI: url.searchParams.get("useAI") ?? "true", threatsPerAsset: url.searchParams.get("threatsPerAsset") ?? "3" });
+  const response = await backendFetch(request, `/risk-assessments/bulk-test?${params}`);
+  const data = await response.json().catch(() => null); return Response.json(data, { status: response.status });
 }

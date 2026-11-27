@@ -1,3 +1,5 @@
+import { Role } from '../../auth/roles';
+import { Roles } from '../../auth/auth.decorators';
 import {
   Controller,
   Post,
@@ -11,6 +13,7 @@ import { MappingService } from '../services/mapping.service';
 import { MappingResult } from '../entities/mapping-result.entity';
 
 @Controller('mapping')
+@Roles(Role.RISK_ADMIN)
 export class MappingController {
   constructor(private readonly mappingService: MappingService) {}
 

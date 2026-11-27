@@ -17,6 +17,28 @@ export class VulnerabilitiesService {
     return this.vulnerabilityModel.find().exec();
   }
 
+  async findPage(options: { page?: number; limit?: number; query?: string }) {
+    const page = Math.max(1, options.page ?? 1);
+    const limit = Math.min(100, Math.max(1, options.limit ?? 20));
+    const query = options.query?.trim();
+    const filter: any = {};
+    if (query) {
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const expression = new RegExp(escaped, 'i');
+      filter.$or = [
+        { cveId: expression },
+        { 'descriptions.value': expression },
+        { 'affected.vendor': expression },
+        { 'affected.product': expression },
+      ];
+    }
+    const [data, total] = await Promise.all([
+      this.vulnerabilityModel.find(filter).sort({ cveId: -1 }).skip((page - 1) * limit).limit(limit).exec(),
+      this.vulnerabilityModel.countDocuments(filter).exec(),
+    ]);
+    return { data, page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) };
+  }
+
   async findWithCvss(limit: number = 200): Promise<Vulnerability[]> {
     return this.vulnerabilityModel
       .find({

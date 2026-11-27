@@ -1,7 +1,10 @@
+import { Role } from '../auth/roles';
+import { Roles } from '../auth/auth.decorators';
 import { Controller, Post, Get, HttpCode, HttpStatus } from '@nestjs/common';
 import { OsaSyncService } from './osa-sync.service';
 
 @Controller('osa-sync')
+@Roles(Role.CONFIG_ADMIN)
 export class OsaSyncController {
   constructor(private readonly osaSyncService: OsaSyncService) {}
 

@@ -1,3 +1,5 @@
+import { Role } from '../auth/roles';
+import { Roles } from '../auth/auth.decorators';
 import {
   Controller,
   Get,
@@ -34,6 +36,7 @@ import { ImpactAiService } from './services/impact-ai.service';
 
 @ApiTags('risk-assessments')
 @Controller('risk-assessments')
+@Roles(Role.RISK_ADMIN)
 export class RiskAssessmentsController {
   private readonly logger = new Logger(RiskAssessmentsController.name);
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
+import { downloadAssetTemplate, processAssetExcelData } from "@/lib/asset-excel";
 
 interface Asset {
   id: string;
@@ -124,89 +125,7 @@ export default function IdentificacionPage({
 
   const BACKEND_URL = "http://127.0.0.1:5000";
 
-  const downloadTemplate = () => {
-  // Array de objetos con dos columnas: Campo y Valor
-  const templateData = [
-    // Información básica
-    { Campo: "ID", Valor: "empresa-001" },
-    { Campo: "Nombre", Valor: "TechSoluciones S.A." },
-    { Campo: "Descripción", Valor: "Empresa de desarrollo de software con enfoque en soluciones empresariales." },
-
-    // Dispositivos
-    { Campo: "Dispositivos: Computador de escritorio", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Laptop", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Celular convencional", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Celular inteligente", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Teléfono fijo", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Captura DMC", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Datafono", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Radioteléfono", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Lector de códigos", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Agenda personal", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Wearables", Valor: "Sí/No" },
-    { Campo: "Dispositivos: Dispositivos de red", Valor: "Sí/No" },
-
-    // Software General
-    { Campo: "Software General: Navegador de internet", Valor: "Sí/No" },
-    { Campo: "Software General: Sistema operativo", Valor: "Sí/No" },
-    { Campo: "Software General: Sistema operativo móvil", Valor: "Sí/No" },
-    { Campo: "Software General: Administrador de correo electrónico", Valor: "Sí/No" },
-    { Campo: "Software General: Software ofimático", Valor: "Sí/No" },
-    { Campo: "Software General: Antivirus", Valor: "Sí/No" },
-    { Campo: "Software General: Servidor web", Valor: "Sí/No" },
-    { Campo: "Software General: Gestión de operación", Valor: "Sí/No" },
-    { Campo: "Software General: Base de datos", Valor: "Sí/No" },
-    { Campo: "Software General: Seguridad", Valor: "Sí/No" },
-    { Campo: "Software General: Gestión de red", Valor: "Sí/No" },
-    { Campo: "Software General: Cuáles aplicaciones", Valor: "ej.: Microsoft Office, Google Chrome" },
-
-    // Software Específico
-    { Campo: "Software Específico: ERP", Valor: "Sí/No" },
-    { Campo: "Software Específico: CRM", Valor: "Sí/No" },
-    { Campo: "Software Específico: Cuáles aplicaciones", Valor: "ej.:  SAP, Salesforce" },
-
-    // Servicios Web
-    { Campo: "Servicios Web: Servicios web para clientes", Valor: "ej.:  Google Analytics, HubSpot" },
-    { Campo: "Servicios Web: Servicios web para operación", Valor: "ej.:  Slack, Trello" },
-
-    // Acceso de Personas
-    { Campo: "Acceso de Personas: Apps/Servicios de internet", Valor: "Sí/No" },
-    { Campo: "Acceso de Personas: Admin de dispositivos", Valor: "Sí/No" },
-    { Campo: "Acceso de Personas: Admin de redes/servidores", Valor: "Sí/No" },
-    { Campo: "Acceso de Personas: Admin de apps", Valor: "Sí/No" },
-    { Campo: "Acceso de Personas: Admin de servicio web", Valor: "Sí/No" },
-
-    // Información de Clientes
-    { Campo: "Información de Clientes: Personal - Nombre", Valor: "Sí/No" },
-    { Campo: "Información de Clientes: Personal - Identificación", Valor: "Sí/No" },
-    { Campo: "Información de Clientes: Personal - Dirección", Valor: "Sí/No" },
-    { Campo: "Información de Clientes: Personal - Teléfono", Valor: "Sí/No" },
-    { Campo: "Información de Clientes: General - ID requisición de compra", Valor: "Sí/No" },
-    { Campo: "Información de Clientes: General - ID recibo de pago", Valor: "Sí/No" },
-
-    // Datos Corporativos
-    { Campo: "Datos Corporativos: Nombre", Valor: "Sí/No" },
-    { Campo: "Datos Corporativos: NIT", Valor: "Sí/No" },
-    { Campo: "Datos Corporativos: Dirección", Valor: "Sí/No" },
-    { Campo: "Datos Corporativos: Teléfono", Valor: "Sí/No" },
-    { Campo: "Datos Corporativos: Redes sociales", Valor: "Sí/No" },
-    { Campo: "Datos Corporativos: Medios de comunicación", Valor: "Sí/No" },
-
-    // Datos Empleados
-    { Campo: "Datos Empleados: Nombre", Valor: "Sí/No" },
-    { Campo: "Datos Empleados: NIT", Valor: "Sí/No" },
-    { Campo: "Datos Empleados: Dirección", Valor: "Sí/No" },
-    { Campo: "Datos Empleados: Teléfono", Valor: "Sí/No" },
-    { Campo: "Datos Empleados: Redes sociales", Valor: "Sí/No" },
-    { Campo: "Datos Empleados: Medios de comunicación", Valor: "Sí/No" },
-  ];
-
-  const ws = XLSX.utils.json_to_sheet(templateData);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Template");
-
-  XLSX.writeFile(wb, "template_identificacion.xlsx");
-};
+  const downloadTemplate = downloadAssetTemplate;
 // awadfsadas
 const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -239,7 +158,7 @@ const processFile = () => {
         flatData[row.Campo] = row.Valor;
       });
 
-      const processedData = processExcelData(flatData);
+      const processedData = processAssetExcelData(flatData);
       setJsonData(processedData);
       setAssetWithThreats(null);
       setError(null);
@@ -250,106 +169,6 @@ const processFile = () => {
   reader.readAsArrayBuffer(file);
 };
 
-const processExcelData = (excelRow: any): Asset => {
-    return {
-      id: excelRow["ID"] || "",
-      name: excelRow["Nombre"] || "",
-      description: excelRow["Descripción"] || "",
-
-      dispositivos: {
-        computador_escritorio: excelRow["Dispositivos: Computador de escritorio"]?.toLowerCase() === "sí",
-        laptop: excelRow["Dispositivos: Laptop"]?.toLowerCase() === "sí",
-        celular_convencional: excelRow["Dispositivos: Celular convencional"]?.toLowerCase() === "sí",
-        celular_inteligente: excelRow["Dispositivos: Celular inteligente"]?.toLowerCase() === "sí",
-        telefono_fijo: excelRow["Dispositivos: Teléfono fijo"]?.toLowerCase() === "sí",
-        captura_dmc: excelRow["Dispositivos: Captura DMC"]?.toLowerCase() === "sí",
-        datafono: excelRow["Dispositivos: Datafono"]?.toLowerCase() === "sí",
-        radiotelefono: excelRow["Dispositivos: Radioteléfono"]?.toLowerCase() === "sí",
-        lector_codigos: excelRow["Dispositivos: Lector de códigos"]?.toLowerCase() === "sí",
-        agenda_personal: excelRow["Dispositivos: Agenda personal"]?.toLowerCase() === "sí",
-        wearables: excelRow["Dispositivos: Wearables"]?.toLowerCase() === "sí",
-        dispositivos_red: excelRow["Dispositivos: Dispositivos de red"]?.toLowerCase() === "sí",
-      },
-
-      software: {
-        general: {
-          navegador_internet: excelRow["Software General: Navegador de internet"]?.toLowerCase() === "sí",
-          sistema_operativo: excelRow["Software General: Sistema operativo"]?.toLowerCase() === "sí",
-          sistema_operativo_movil: excelRow["Software General: Sistema operativo móvil"]?.toLowerCase() === "sí",
-          administrador_correo_elec: excelRow["Software General: Administrador de correo electrónico"]?.toLowerCase() === "sí",
-          software_ofimatico: excelRow["Software General: Software ofimático"]?.toLowerCase() === "sí",
-          antivirus: excelRow["Software General: Antivirus"]?.toLowerCase() === "sí",
-          servidor_web: excelRow["Software General: Servidor web"]?.toLowerCase() === "sí",
-          gestion_operacion: excelRow["Software General: Gestión de operación"]?.toLowerCase() === "sí",
-          base_datos: excelRow["Software General: Base de datos"]?.toLowerCase() === "sí",
-          seguridad: excelRow["Software General: Seguridad"]?.toLowerCase() === "sí",
-          gestion_red: excelRow["Software General: Gestión de red"]?.toLowerCase() === "sí",
-          cuales_aplicaciones: excelRow["Software General: Cuáles aplicaciones"]
-            ? excelRow["Software General: Cuáles aplicaciones"].split(", ").map((app: string) => app.trim())
-            : [],
-        },
-        especifico: {
-          erp: excelRow["Software Específico: ERP"]?.toLowerCase() === "sí",
-          crm: excelRow["Software Específico: CRM"]?.toLowerCase() === "sí",
-          cuales_aplicaciones: excelRow["Software Específico: Cuáles aplicaciones"]
-            ? excelRow["Software Específico: Cuáles aplicaciones"].split(", ").map((app: string) => app.trim())
-            : [],
-        },
-      },
-
-      servicios_web: {
-        servicios_web_clientes: excelRow["Servicios Web: Servicios web para clientes"]
-          ? excelRow["Servicios Web: Servicios web para clientes"].split(", ").map((service: string) => service.trim())
-          : [],
-        servicios_web_operacion: excelRow["Servicios Web: Servicios web para operación"]
-          ? excelRow["Servicios Web: Servicios web para operación"].split(", ").map((service: string) => service.trim())
-          : [],
-      },
-
-      acceso_personas: {
-        apps_servicios_internet: excelRow["Acceso de Personas: Apps/Servicios de internet"]?.toLowerCase() === "sí",
-        admin_dispositivos: excelRow["Acceso de Personas: Admin de dispositivos"]?.toLowerCase() === "sí",
-        admin_redes_servidores: excelRow["Acceso de Personas: Admin de redes/servidores"]?.toLowerCase() === "sí",
-        admin_apps: excelRow["Acceso de Personas: Admin de apps"]?.toLowerCase() === "sí",
-        admin_servicio_web: excelRow["Acceso de Personas: Admin de servicio web"]?.toLowerCase() === "sí",
-      },
-
-      informacion_clientes: {
-        personal: {
-          nombre: excelRow["Información de Clientes: Personal - Nombre"]?.toLowerCase() === "sí",
-          identificacion: excelRow["Información de Clientes: Personal - Identificación"]?.toLowerCase() === "sí",
-          direccion: excelRow["Información de Clientes: Personal - Dirección"]?.toLowerCase() === "sí",
-          telefono: excelRow["Información de Clientes: Personal - Teléfono"]?.toLowerCase() === "sí",
-        },
-        general: {
-          id_req_compra: excelRow["Información de Clientes: General - ID requisición de compra"]?.toLowerCase() === "sí",
-          id_recibo_pago: excelRow["Información de Clientes: General - ID recibo de pago"]?.toLowerCase() === "sí",
-        },
-      },
-
-      datos_corporativos: {
-        nombre: excelRow["Datos Corporativos: Nombre"]?.toLowerCase() === "sí",
-        nit: excelRow["Datos Corporativos: NIT"]?.toLowerCase() === "sí",
-        direccion: excelRow["Datos Corporativos: Dirección"]?.toLowerCase() === "sí",
-        telefono: excelRow["Datos Corporativos: Teléfono"]?.toLowerCase() === "sí",
-        redes_sociales: excelRow["Datos Corporativos: Redes sociales"]?.toLowerCase() === "sí",
-        medios_comunicacion: excelRow["Datos Corporativos: Medios de comunicación"]?.toLowerCase() === "sí",
-      },
-
-      datos_empleados: {
-        nombre: excelRow["Datos Empleados: Nombre"]?.toLowerCase() === "sí",
-        nit: excelRow["Datos Empleados: NIT"]?.toLowerCase() === "sí",
-        direccion: excelRow["Datos Empleados: Dirección"]?.toLowerCase() === "sí",
-        telefono: excelRow["Datos Empleados: Teléfono"]?.toLowerCase() === "sí",
-        redes_sociales: excelRow["Datos Empleados: Redes sociales"]?.toLowerCase() === "sí",
-        medios_comunicacion: excelRow["Datos Empleados: Medios de comunicación"]?.toLowerCase() === "sí",
-      },
-
-      vulnerableThreats: [],
-      vulnerabilities: [],
-      commonVulnerabilities: [],
-    };
-  };
 
 const sendToBackend = async () => {
     if (!jsonData || !evaluationId) {
@@ -361,101 +180,40 @@ const sendToBackend = async () => {
     setError(null);
 
     try {
-        // console.log(jsonData.id)
-        const checkAssetResponse = await fetch(`${BACKEND_URL}/assets/id/${jsonData.id}`);
-        let assetId: string;
-
-        if (checkAssetResponse.ok) {
-            const responseData = await checkAssetResponse.json();
-
-            // console.log(responseData?._id)
-            if (!responseData?._id) {
-                const createAssetResponse = await fetch(`${BACKEND_URL}/assets`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        ...jsonData,
-                        evaluationId,
-                    }),
-                });
-
-                if (!createAssetResponse.ok) {
-                    throw new Error(`Error al crear el asset: ${createAssetResponse.statusText}`);
-                }
-
-                const createdAsset = await createAssetResponse.json();
-                assetId = createdAsset._id;
-            } else {
-                assetId = responseData._id;
-                const createAssetResponse = await fetch(`${BACKEND_URL}/assets/${assetId}`, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    ...jsonData,
-                    evaluationId,
-                }),
-                });
-
-                if (!createAssetResponse.ok) {
-                    throw new Error(`Error al crear el asset: ${createAssetResponse.statusText}`);
-                }
-
-                const createdAsset = await createAssetResponse.json();
-                assetId = createdAsset._id;
-            }
-        } else {
-            const createAssetResponse = await fetch(`${BACKEND_URL}/assets`, {
-                method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                ...jsonData,
-                evaluationId,
-                }),
-            });
-
-            if (!createAssetResponse.ok) {
-                throw new Error(`Error al crear el asset: ${createAssetResponse.statusText}`);
-            }
-
-            const createdAsset = await createAssetResponse.json();
-            assetId = createdAsset._id;
+        // El Administrador de riesgos trabaja sobre activos previamente registrados
+        // por el Administrador de configuración. Esta pantalla no crea ni modifica activos.
+        const checkAssetResponse = await fetch(`${BACKEND_URL}/assets/id/${jsonData.id}`, {
+            credentials: "include",
+            cache: "no-store",
+        });
+        if (!checkAssetResponse.ok) {
+            throw new Error(`No fue posible consultar el activo: ${checkAssetResponse.statusText}`);
         }
-
-        if (!assetId) {
-            throw new Error("El asset creado no tiene un _id válido.");
+        const responseData = await checkAssetResponse.json();
+        if (!responseData?._id) {
+            throw new Error("El activo no está registrado. Solicita al Administrador de configuración que lo registre en el inventario antes de identificar amenazas y vulnerabilidades.");
         }
+        const assetId = responseData._id as string;
 
         const endpoints = [
-        `${BACKEND_URL}/assets/${assetId}/identify-threats`,
-        `${BACKEND_URL}/assets/${assetId}/identify-specific-vulnerabilities`,
-        `${BACKEND_URL}/assets/${assetId}/identify-common-vulnerabilities`,
+            `${BACKEND_URL}/assets/${assetId}/identify-threats`,
+            `${BACKEND_URL}/assets/${assetId}/identify-specific-vulnerabilities`,
+            `${BACKEND_URL}/assets/${assetId}/identify-common-vulnerabilities`,
         ];
 
-        const responses = await Promise.all(
-        endpoints.map((endpoint) =>
-            fetch(endpoint, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(jsonData),
-            })
-        )
-        );
-
-        for (const response of responses) {
-        if (!response.ok) {
-            throw new Error(`Error en una de las solicitudes: ${response.statusText}`);
-        }
+        // Ejecutar en serie: cada operación actualiza una parte distinta del documento MongoDB.
+        for (const endpoint of endpoints) {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({}),
+                cache: "no-store",
+            });
+            if (!response.ok) throw new Error(`Error en una de las solicitudes: ${response.statusText}`);
         }
 
-        const getAssetResponse = await fetch(`${BACKEND_URL}/assets/${assetId}`);
+        const getAssetResponse = await fetch(`${BACKEND_URL}/assets/${assetId}`, { credentials: "include", cache: "no-store" });
             if (!getAssetResponse.ok) {
             throw new Error(`Error al obtener el asset: ${getAssetResponse.statusText}`);
             }

@@ -1,18 +1,21 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { apiClient } from "@/lib/api-client";
+
+type Control = { id: string; name: string; description?: string; family?: string; status?: string; patterns?: { id: string; title: string }[] };
+type Pattern = { id: string; title: string };
 export default function ControlesPage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Controles de Mitigación</h1>
-        <p className="mt-1 text-zinc-500 dark:text-zinc-400">
-          RF-7: Controles de seguridad basados en NIST-CSF v2.0.
-        </p>
-      </div>
-      <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-zinc-300 py-16 dark:border-zinc-700">
-        <div className="text-center">
-          <span className="text-4xl">🛡️</span>
-          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Este módulo será implementado próximamente.</p>
-        </div>
-      </div>
-    </div>
-  );
+  const [controls, setControls] = useState<Control[]>([]);
+  const [patterns, setPatterns] = useState<Pattern[]>([]);
+  const [canManage, setCanManage] = useState(false);
+  const [id, setId] = useState(""); const [name, setName] = useState(""); const [description, setDescription] = useState(""); const [family, setFamily] = useState(""); const [patternId, setPatternId] = useState("");
+  const [error, setError] = useState(""); const [message, setMessage] = useState("");
+  async function load() { const [list, patternList, me] = await Promise.all([apiClient<Control[]>("/controls"), apiClient<Pattern[]>("/patterns"), apiClient<{ roles: string[] }>("/auth/me")]); setControls(list); setPatterns(patternList); setCanManage(me.roles.includes("ADMINISTRADOR_CONFIGURACION")); }
+  useEffect(() => { load().catch((err) => setError(err.message)); }, []);
+  async function create(event: FormEvent) { event.preventDefault(); setError(""); setMessage(""); try { await apiClient("/controls", { method: "POST", body: JSON.stringify({ id, name, description, family, patternId: patternId || undefined }) }); setId(""); setName(""); setDescription(""); setFamily(""); setPatternId(""); setMessage("Control creado."); await load(); } catch (err) { setError(err instanceof Error ? err.message : "No fue posible crear el control."); } }
+  async function edit(control: Control) { const value = window.prompt("Nombre del control", control.name); if (!value?.trim()) return; try { await apiClient(`/controls/${encodeURIComponent(control.id)}`, { method: "PATCH", body: JSON.stringify({ name: value.trim() }) }); setMessage("Control actualizado."); await load(); } catch (err) { setError(err instanceof Error ? err.message : "No fue posible editar el control."); } }
+  async function remove(control: Control) { if (!window.confirm(`¿Eliminar el control ${control.name}?`)) return; try { await apiClient(`/controls/${encodeURIComponent(control.id)}`, { method: "DELETE" }); setMessage("Control eliminado."); await load(); } catch (err) { setError(err instanceof Error ? err.message : "No fue posible eliminar el control."); } }
+  async function syncOsa() { setError(""); try { const result = await apiClient<{ patterns: number; controls: number }>("/osa-sync", { method: "POST", body: JSON.stringify({}) }); setMessage(`Sincronización OSA completada: ${result.patterns} patrones y ${result.controls} controles.`); await load(); } catch (err) { setError(err instanceof Error ? err.message : "No fue posible sincronizar OSA."); } }
+  return <div className="flex flex-col gap-6"><header><h1 className="text-2xl font-bold">Catálogo de controles</h1><p className="mt-1 text-sm text-zinc-500">El Administrador de configuración mantiene y sincroniza el catálogo. El Administrador de riesgos solo puede consultarlo.</p></header>{error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}{message && <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}{canManage && <section className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Administrar catálogo</h2><button onClick={syncOsa} className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">Sincronizar patrones y controles OSA</button></div><form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">Identificador<input required value={id} onChange={(e) => setId(e.target.value)} className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700" /></label><label className="text-sm">Nombre<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700" /></label><label className="text-sm">Familia<input value={family} onChange={(e) => setFamily(e.target.value)} className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700" /></label><label className="text-sm">Patrón (opcional)<select value={patternId} onChange={(e) => setPatternId(e.target.value)} className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"><option value="">Sin patrón</option>{patterns.map((pattern) => <option key={pattern.id} value={pattern.id}>{pattern.title}</option>)}</select></label><label className="text-sm sm:col-span-2">Descripción<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700" /></label><div className="sm:col-span-2"><button className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-zinc-100 dark:text-zinc-900">Crear control</button></div></form><p className="mt-3 text-xs text-zinc-500">La importación de controles NIST también está disponible mediante el script del backend.</p></section>}<section><h2 className="text-lg font-semibold">Controles registrados ({controls.length})</h2><div className="mt-3 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-zinc-50 dark:bg-zinc-900"><tr><th className="px-3 py-3">ID</th><th className="px-3 py-3">Nombre</th><th className="px-3 py-3">Familia</th><th className="px-3 py-3">Descripción</th>{canManage && <th className="px-3 py-3">Acciones</th>}</tr></thead><tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">{controls.map((control) => <tr key={control.id}><td className="px-3 py-3 font-mono text-xs">{control.id}</td><td className="px-3 py-3 font-medium">{control.name}</td><td className="px-3 py-3">{control.family ?? "—"}</td><td className="px-3 py-3">{control.description ?? "—"}</td>{canManage && <td className="px-3 py-3"><div className="flex gap-3"><button onClick={() => edit(control)} className="underline">Editar</button><button onClick={() => remove(control)} className="text-red-600 underline">Eliminar</button></div></td>}</tr>)}{controls.length === 0 && <tr><td colSpan={canManage ? 5 : 4} className="px-3 py-8 text-center text-zinc-500">No hay controles en el catálogo.</td></tr>}</tbody></table></div></section></div>;
 }

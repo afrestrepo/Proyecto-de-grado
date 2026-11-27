@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function Home() {
-  // TODO: Redirigir a login si no autenticado, o al dashboard si autenticado
-  redirect("/evaluation");
+export default async function EvaluationRedirectPage({
+  params,
+}: {
+  params: Promise<{ evaluationId: string }>;
+}) {
+  const { evaluationId } = await params;
+  redirect(`/evaluation/${evaluationId}/identification`);
 }

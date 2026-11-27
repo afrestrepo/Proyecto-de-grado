@@ -14,6 +14,7 @@ export class ServiciosWebDto {
 }
 
 export class CreateAssetDto {
+    @IsOptional()
     @IsString()
     @IsNotEmpty()
     readonly id?: string; // Si no se proporciona, se generará en el servicio

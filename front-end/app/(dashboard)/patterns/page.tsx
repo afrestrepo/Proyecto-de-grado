@@ -7,6 +7,7 @@ import { AddControlsModal } from "@/components/patterns/add-controls-modal";
 import { usePattern } from "@/hooks/use-pattern";
 import { Control, CreatePatternPayload } from "@/types/pattern";
 import { useEffect, useState } from "react";
+import { apiClient } from "@/lib/api-client";
 
 export default function PatternsPage() {
   const { patterns, loading, error, fetchPatterns, createPattern, createControl } = usePattern();
@@ -15,9 +16,11 @@ export default function PatternsPage() {
   const [selectedPatternId, setSelectedPatternId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [canManage, setCanManage] = useState(false);
 
   useEffect(() => {
     fetchPatterns();
+    apiClient<{ roles: string[] }>("/auth/me").then((user) => setCanManage(user.roles.includes("ADMINISTRADOR_CONFIGURACION"))).catch(() => setCanManage(false));
   }, [fetchPatterns]);
 
   const handleCreatePattern = async (
@@ -97,6 +100,10 @@ export default function PatternsPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!canManage) return (
+    <div className="flex flex-col gap-6"><header><h1 className="text-2xl font-bold">Catálogo de patrones</h1><p className="mt-1 text-sm text-zinc-500">Consulta de patrones y controles disponible para el Administrador de riesgos.</p></header>{error && <p className="text-sm text-red-600">{error}</p>}<div className="grid gap-3">{patterns.map((pattern) => <article key={pattern.id} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"><h2 className="font-semibold">{pattern.name}</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{pattern.description}</p><p className="mt-2 text-xs text-zinc-500">{pattern.controlsCount ?? 0} controles asociados</p>{pattern.controlsList?.length ? <ul className="mt-3 list-disc pl-5 text-sm">{pattern.controlsList.map((control) => <li key={control.id}><strong>{control.name}</strong>{control.description ? ` — ${control.description}` : ""}</li>)}</ul> : null}</article>)}{!loading && patterns.length === 0 && <p className="text-sm text-zinc-500">No hay patrones disponibles.</p>}</div></div>
+  );
 
   return (
     <div className="flex flex-col gap-8">

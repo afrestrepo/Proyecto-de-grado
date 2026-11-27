@@ -421,3 +421,7 @@ dist
 cvelistV5-main
 cvelistV5
 database.sqlite
+
+# Private uploaded task documents and SQLite journal files
+uploads/
+database.sqlite-journal

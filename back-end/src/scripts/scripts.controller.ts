@@ -1,9 +1,12 @@
 // src/scripts/scripts.controller.ts
+import { Role } from '../auth/roles';
+import { Roles } from '../auth/auth.decorators';
 import { Controller, Post, Param, Get } from '@nestjs/common';
 import { ScriptsService } from './scripts.service';
 import { AVAILABLE_MODELS } from './process-rules';
 
 @Controller('scripts')
+@Roles(Role.CONFIG_ADMIN)
 export class ScriptsController {
     constructor(private readonly scriptsService: ScriptsService) {}
 

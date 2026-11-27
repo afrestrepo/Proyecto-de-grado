@@ -19,6 +19,9 @@ import { ControlsModule } from './controls/controls.module';
 import { OsaSyncModule } from './osa-sync/osa-sync.module';
 import { MappingModule } from './mapping/mapping.module';
 import { ScriptsModule } from './scripts/scripts.module';
+import { AuthModule } from './auth/auth.module';
+import { AccessModule } from './access/access.module';
+import { EmployeesModule } from './employees/employees.module';
 
 @Module({
   imports: [
@@ -30,6 +33,9 @@ import { ScriptsModule } from './scripts/scripts.module';
       synchronize: true,
       autoLoadEntities: true,
     }),
+    AuthModule,
+    AccessModule,
+    EmployeesModule,
     // MongoDB modules
     ThreatsModule,
     VulnerabilitiesModule,

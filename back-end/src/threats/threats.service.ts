@@ -45,7 +45,6 @@ export class ThreatsService {
         await this.tasksService.create({
             nombre: `Gestionar amenaza - ${threat.description}`,
             amenazaId: threat.id,
-            responsableId: 'unassigned',
         });
 
         return threat;

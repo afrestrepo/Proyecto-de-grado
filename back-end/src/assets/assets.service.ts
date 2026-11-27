@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import mongoose, { ClientSession, Connection, Model } from 'mongoose';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Asset, AssetDocument } from './schemas/asset.schema';
@@ -42,7 +43,7 @@ export class AssetsService {
         createAssetDto: CreateAssetDto,
         session?: ClientSession,
     ): Promise<AssetDocument> {
-        const createdAsset = new this.assetModel(createAssetDto);
+        const createdAsset = new this.assetModel({ ...createAssetDto, id: createAssetDto.id ?? randomUUID() });
         if (session) {
         return createdAsset.save({ session });
         }

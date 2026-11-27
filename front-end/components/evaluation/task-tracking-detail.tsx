@@ -497,7 +497,7 @@ export default function TaskTrackingDetail({
                     </p>
                     {doc.urlArchivo ? (
                       <a
-                        href={doc.urlArchivo.startsWith("http") ? doc.urlArchivo : `http://localhost:5000${doc.urlArchivo}`}
+                        href={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"}/tasks/documents/${doc.id}/download`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-0.5 text-xs text-blue-600 hover:underline dark:text-blue-400"

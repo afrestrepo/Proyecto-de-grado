@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
+import { existsSync, mkdirSync } from 'fs';
 import { AppModule } from './app.module';
 import { ThreatsService } from './threats/threats.service';
 import { CVEIngestService } from './cve-ingest/services/cve-ingest.service';
@@ -15,10 +16,16 @@ import { loadRulesXlsx } from './scripts/load-rules-xlsx';
 Error.stackTraceLimit = 100;
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.useStaticAssets(join(__dirname, '..', 'uploads'), { prefix: '/uploads' });
+  // Habilitar solo cuando la API está detrás de un proxy inverso de confianza.
+  // Permite que req.ip registre la IP del cliente y no la del proxy.
+  app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
+  const uploadDirectory = join(__dirname, '..', 'uploads');
+  if (!existsSync(uploadDirectory)) mkdirSync(uploadDirectory, { recursive: true });
+  // Los archivos de tareas NO se publican como estáticos: se descargan por
+  // /tasks/documents/:docId/download, ruta protegida por sesión, rol y tarea.
 
   app.enableCors({
-    origin: ['http://localhost:5001', 'http://localhost:5000'],
+    origin: (process.env.FRONTEND_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000').split(',').map((value) => value.trim()),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id'],
@@ -51,7 +58,6 @@ async function bootstrap() {
   const threatsService = app.get(ThreatsService);
   await seedThreats(threatsService);
 
-  app.enableCors();
   const cveIngestService = app.get(CVEIngestService);
   const repositoryService = app.get(CVERepositoryDownloadService);
   const persistenceService = app.get(CVEPersistenceService);
