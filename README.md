@@ -1,4 +1,5 @@
-# Trabajo de grado: Automatizando la gestión de usuarios para PYMEs
+# Automatizando la gestión del riesgo para Pymes: Módulo Manejo de Usuarios
+
 
 Este repositorio contiene una extensión de un proyecto marco más amplio: una aplicación web para apoyar la gestión de riesgos de ciberseguridad en pequeñas y medianas empresas. El proyecto marco ya incluía componentes de identificación de amenazas y vulnerabilidades, análisis de riesgos, selección de tratamientos, controles de seguridad y seguimiento de tareas.
 
