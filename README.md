@@ -77,9 +77,3 @@ npm run dev
 La aplicación web queda disponible en `http://localhost:3000`. El backend debe permanecer ejecutándose.
 
 En Linux o macOS, se puede utilizar `cp` en lugar de `Copy-Item`. Los README de `back-end/` y `front-end/` contienen la documentación específica de cada componente, variables de entorno, inicialización de catálogos y comandos de verificación.
-
-## Consideraciones de desarrollo y validación
-
-No se deben versionar archivos `.env`, contraseñas, tokens ni claves de servicios externos. Para despliegues reales, la API y el frontend deben utilizar HTTPS y configurar sus orígenes y cookies para el entorno correspondiente.
-
-La compilación y las pruebas funcionales deben ejecutarse en el entorno local con las dependencias y bases de datos configuradas. La revisión estática de la copia entregada no sustituye pruebas de integración que confirmen que cada rol puede ejecutar únicamente las acciones definidas para él.
