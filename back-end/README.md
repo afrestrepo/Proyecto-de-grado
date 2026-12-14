@@ -416,13 +416,3 @@ El primer inicio crea las tablas SQLite y ejecuta los procesos de inicializació
 
 El frontend se inicia en otra terminal desde `front-end/`; consultar su README para configurar `.env.local` y ejecutar `npm ci` y `npm run dev`.
 
-## Comprobaciones recomendadas
-
-```bash
-npm run build
-npm test
-```
-
-La guía original de este backend documenta suites y resultados de pruebas de la versión base. Sin embargo, la copia de código entregada para esta contribución no contiene los archivos de pruebas `*.spec.ts` mencionados en esa descripción. Por tanto, no se debe interpretar el resultado histórico indicado en la guía original como una ejecución comprobada sobre esta versión. Se deben ejecutar la compilación y las pruebas disponibles en el entorno de desarrollo y complementar la validación con pruebas funcionales por rol.
-
-La implementación debe evaluarse frente a RF2.1–RF2.29 y RNF-2.1/RNF-2.2 del documento de tesis. La agrupación anterior de endpoints orienta la exploración; no reemplaza las pruebas que verifican tanto las acciones permitidas como las prohibidas para cada perfil.
