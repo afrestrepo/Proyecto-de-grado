@@ -210,9 +210,3 @@ Para verificar la compilación del frontend:
 ```bash
 npm run build
 ```
-
-## Alcance y validación
-
-La contribución de este trabajo se concentra en RF-2. Los pasos de identificación, análisis y tratamiento de riesgos descritos en la primera parte de este README corresponden al proyecto marco y no se presentan como desarrollos propios de esta contribución.
-
-La existencia de una vista no demuestra por sí sola que todos sus casos de uso estén terminados. La validación final debe comprobar tanto las operaciones permitidas como los intentos de acceso no autorizado para cada rol. En la copia entregada, la compilación y las pruebas funcionales del frontend aún deben ejecutarse en el entorno local del proyecto.
